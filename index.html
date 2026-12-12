@@ -82,12 +82,12 @@ const until=d=>{const m=Math.round((new Date(d)-Date.now())/60000);if(m<=0)retur
 async function load(){
   if(!cfg.key||!cfg.chs.length){$('status').textContent='右上の「設定」から API キーとチャンネルを登録してください。';$('list').innerHTML='';return}
   $('status').textContent='確認中…';
-  const errs=[],ids=[];
+  const errs=[],ids=[];let okCh=0;
   await Promise.all(cfg.chs.map(async ch=>{
     try{
       const c=await resolve(ch);
-      const j=await api('playlistItems',{part:'contentDetails',playlistId:c.uploads,maxResults:15});
-      j.items.forEach(i=>ids.push(i.contentDetails.videoId));
+      const j=await api('playlistItems',{part:'contentDetails',playlistId:c.uploads,maxResults:50});
+      j.items.forEach(i=>ids.push(i.contentDetails.videoId));okCh++;
     }catch(e){errs.push(e.message)}
   }));
   store.set('lv_ch',cache);
@@ -109,7 +109,7 @@ async function load(){
   items=next;
   render();
   const n=new Date();
-  $('status').textContent=`${n.getHours()}:${pad(n.getMinutes())} 更新・5分ごとに自動更新`+(errs.length?` ／ エラー: ${errs.join(' / ')}`:'');
+  $('status').textContent=`${n.getHours()}:${pad(n.getMinutes())} 更新（${okCh}/${cfg.chs.length}チャンネル・動画${ids.length}本を確認）`+(errs.length?` ／ エラー: ${errs.join(' / ')}`:'');
 }
 function render(){
   const live=items.filter(i=>i.live),soon=items.filter(i=>!i.live);
